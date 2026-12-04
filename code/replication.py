@@ -178,10 +178,9 @@ def areg(df, y, xs, absorb, cluster):
         meat += np.outer(u, u)
     G = len(bounds) - 1
     n_abs = d[absorb].nunique()
-    # Rank, not column count: year dummies are collinear where Marches do not link.
-    dof = (G / (G - 1)) * ((n - 1) / (n - np.linalg.matrix_rank(X) - n_abs))
+    dof = (G / (G - 1)) * ((n - 1) / (n - k - n_abs))
     V = dof * (XtX_inv @ meat @ XtX_inv)
-    se = np.sqrt(np.clip(np.diag(V), 0, None))   # collinear dummies: rounding below 0
+    se = np.sqrt(np.diag(V))
 
     y0 = d[y].to_numpy(float)
     r2 = 1 - (resid @ resid) / ((y0 - y0.mean()) ** 2).sum()
@@ -522,32 +521,35 @@ def table3(d, m, i):
 OUTCOMES = [("esi", "Employer-Sponsored Health Insurance"),
             ("lncomp", "Log Compensation"),
             ("benshare", "Benefits Share of Compensation")]
-T4_FE = ["outsourced", "parttime"]   # union asked only in the outgoing rotations
+# No union: asked only in the outgoing rotations.
+T4_FE = ["d_outsourced", "d_parttime", "msa", "centralcity"]
 
 
-def person_years(d, outcome):
-    """Both records of each person in two adjacent Marches, with the outcome,
-    outsourcing and part-time status present in both."""
-    d = d.dropna(subset=[outcome] + T4_FE).sort_values(["pid", "year"])
-    g = d.groupby("pid", observed=True)["year"]
-    d = d[g.diff().eq(1) | g.diff(-1).eq(-1)]
-    return d[d.groupby("pid", observed=True)["pid"].transform("size").eq(2)]
+def differenced(d):
+    """First differences between consecutive March interviews of one person, with
+    central-city and MSA status from the first (unidentified areas coded 0)."""
+    d = d.sort_values(["pid", "year"])
+    g = d.groupby("pid", observed=True)
+    out = d.copy()
+    for v in [o for o, _ in OUTCOMES] + ["outsourced", "parttime"]:
+        out["d_" + v] = g[v].diff()
+    for v in ["msa", "centralcity"]:
+        out[v] = g[v].shift().fillna(0)
+    out["gap"] = g["year"].diff()
+    return out[out["gap"].eq(1)]           # adjacent Marches only
 
 
 def t4_estimate(d, occ, outcome, spec):
-    """Unweighted, SEs clustered by year.  Cross section: state x year effects.
-    Fixed effects: levels with person effects and year dummies, N in person-years
-    (the published Ns and R2 are of this model, not the first differences in the note)."""
+    """Unweighted; state x year effects absorbed, SEs clustered by year."""
     s = d[d.occupation.eq(occ)].copy()
+    s["state_year"] = s["state"].astype(str) + "_" + s["year"].astype(str)
     if spec == "xs":
-        s["state_year"] = s["state"].astype(str) + "_" + s["year"].astype(str)
-        b, se, n, r2 = areg(s, outcome, BASE_X, "state_year", "year")
+        y, xs, key = outcome, BASE_X, "outsourced"
     else:
-        s = person_years(s, outcome)
-        yd = pd.get_dummies(s["year"], prefix="y", drop_first=True, dtype=float)
-        b, se, n, r2 = areg(pd.concat([s, yd], axis=1), outcome, T4_FE + list(yd.columns),
-                            "pid", "year")
-    return b["outsourced"], se["outsourced"], n, r2
+        s = differenced(s)
+        y, xs, key = "d_" + outcome, T4_FE, "d_outsourced"
+    b, se, n, r2 = areg(s, y, xs, "state_year", "year")
+    return b[key], se[key], n, r2
 
 
 def table4(mar):
@@ -570,7 +572,7 @@ def table4(mar):
               r"& Outsourced & $N$ & $R^{2}$ & Outsourced & $N$ & $R^{2}$ \\"]
     # The public March files carry no employer contribution before 1992.
     notes = (r"March CPS, %d--%d; log compensation and benefits share from %d. Fixed "
-             r"effects: person and year effects, $N$ in person-years. Standard errors "
+             r"effects: first differences between adjacent Marches. Standard errors "
              r"clustered by year. Published figures from \citet{dube_does_2010}, Table 4."
              % (int(mar.year.min()), int(mar.year.max()),
                 int(mar.loc[mar.lncomp.notna(), "year"].min())))
