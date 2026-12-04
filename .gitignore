@@ -1,0 +1,4 @@
+raw/
+_archive/
+__pycache__/
+*.pyc

@@ -1,0 +1,37 @@
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{Symmetry of switchers, with and without attrition weights}
+\label{tab:ipw}
+\begin{tabular}{llcccc}
+\toprule
+Occupation & Weights & Pooled & In $\to$ out & Out $\to$ in & Sum \\
+\midrule
+\multicolumn{6}{l}{\emph{A. Original sample, 1983--2000}} \\
+Janitors & CPS weight & $-0.067^{**}$ & $-0.042$ & $0.099^{**}$ & $0.057$ \\
+ &  & (0.033) & (0.049) & (0.041) & (0.064) \\
+Janitors & CPS weight $\times$ IPW & $-0.061$ & $-0.027$ & $0.107^{**}$ & $0.080$ \\
+ &  & (0.043) & (0.064) & (0.052) & (0.084) \\
+Guards & CPS weight & $-0.080^{*}$ & $-0.033$ & $0.118^{*}$ & $0.084$ \\
+ &  & (0.044) & (0.071) & (0.060) & (0.096) \\
+Guards & CPS weight $\times$ IPW & $-0.090$ & $-0.031$ & $0.133$ & $0.102$ \\
+ &  & (0.060) & (0.078) & (0.087) & (0.118) \\
+\midrule
+\multicolumn{6}{l}{\emph{B. Expanded sample, 1983--2024}} \\
+Janitors & CPS weight & $-0.060^{***}$ & $-0.053^{*}$ & $0.068^{**}$ & $0.015$ \\
+ &  & (0.020) & (0.030) & (0.028) & (0.041) \\
+Janitors & CPS weight $\times$ IPW & $-0.063^{***}$ & $-0.047$ & $0.080^{***}$ & $0.033$ \\
+ &  & (0.023) & (0.036) & (0.028) & (0.047) \\
+Guards & CPS weight & $-0.024$ & $0.013$ & $0.059$ & $0.072$ \\
+ &  & (0.030) & (0.042) & (0.045) & (0.063) \\
+Guards & CPS weight $\times$ IPW & $-0.031$ & $0.007$ & $0.066$ & $0.073$ \\
+ &  & (0.035) & (0.046) & (0.054) & (0.073) \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \emph{Notes:} Model (7) switchers. In $\to$ out and out $\to$ in replace the change in outsourcing with move indicators; Sum is zero under a pure job effect. IPW rows reweight by the inverse probability of being matched. Standard errors clustered by survey month in parentheses.
+\item $^{*}$ $p<0.10$; $^{**}$ $p<0.05$; $^{***}$ $p<0.01$ (two-tailed).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
